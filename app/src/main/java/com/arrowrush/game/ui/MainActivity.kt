@@ -8,11 +8,16 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.Toast
+import com.arrowrush.game.data.SessionState
+import com.arrowrush.game.data.Settings
+import com.arrowrush.game.game.DailyChallenge
+import com.arrowrush.game.game.LeagueEngine
 import com.arrowrush.game.game.LevelStats
+import com.arrowrush.game.util.TimeUtil
 
 /**
- * Single-activity navigation: Splash -> Loading -> Home -> Game.
- * League, Daily Challenge, Settings and themes arrive in Phase 6.
+ * Single-activity navigation:
+ * Splash -> Loading -> Home -> Game / League / Daily / Settings -> Profile / Privacy / Terms.
  */
 class MainActivity : Activity(), GameScreen.Host, HomeScreen.Host {
 
@@ -56,22 +61,62 @@ class MainActivity : Activity(), GameScreen.Host, HomeScreen.Host {
 
     private fun showHome() {
         game = null
+        // A new league week may have started: judge the old one.
+        LeagueEngine.rollover(SessionState.league, TimeUtil.weekId(),
+            Settings.playerName, Settings.avatarIndex)
         val home = HomeScreen(this)
         home.host = this
         show(home, "home")
     }
 
-    private fun showGame(level: Int) {
+    private fun newGameScreen(): GameScreen {
         val g = GameScreen(this)
         g.host = this
         game = g
         show(g, "game")
-        g.startLevel(level)
+        return g
+    }
+
+    private fun showGame(level: Int) {
+        newGameScreen().startLevel(level)
+    }
+
+    private fun showDailyGame() {
+        newGameScreen().startDaily(TimeUtil.dayId())
+    }
+
+    private fun showLeague() {
+        show(LeagueScreen(this, { showHome() }, { showGame(SessionState.currentLevel) }), "league")
+    }
+
+    private fun showDaily() {
+        show(DailyScreen(this, { showHome() }, { showDailyGame() }), "daily")
+    }
+
+    private fun showSettings() {
+        show(SettingsScreen(this,
+            { showHome() },
+            { showProfile() },
+            { showText("privacy", "Privacy Policy", LegalTexts.PRIVACY) },
+            { showText("terms", "Terms of Service", LegalTexts.TERMS) }
+        ), "settings")
+    }
+
+    private fun showProfile() {
+        show(ProfileScreen(this) { showSettings() }, "profile")
+    }
+
+    private fun showText(name: String, title: String, body: String) {
+        show(TextPageScreen(this, title, body) { showSettings() }, name)
     }
 
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
-        if (screenName == "game") showHome() else super.onBackPressed()
+        when (screenName) {
+            "game", "league", "daily", "settings" -> showHome()
+            "profile", "privacy", "terms" -> showSettings()
+            else -> super.onBackPressed()
+        }
     }
 
     override fun onDestroy() {
@@ -86,11 +131,21 @@ class MainActivity : Activity(), GameScreen.Host, HomeScreen.Host {
     }
 
     override fun onLeague() {
-        Toast.makeText(this, "League arrives in Phase 6", Toast.LENGTH_SHORT).show()
+        showLeague()
     }
 
     override fun onDaily() {
-        Toast.makeText(this, "Daily Challenge unlocks at Lv.20 (Phase 6)", Toast.LENGTH_SHORT).show()
+        if (SessionState.currentLevel >= DailyChallenge.UNLOCK_LEVEL) {
+            showDaily()
+        } else {
+            Toast.makeText(this,
+                "Reach Level ${DailyChallenge.UNLOCK_LEVEL} to unlock the Daily Challenge",
+                Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onSettings() {
+        showSettings()
     }
 
     // ------------------------------------------------------- GameScreen.Host
@@ -105,14 +160,5 @@ class MainActivity : Activity(), GameScreen.Host, HomeScreen.Host {
 
     override fun onNextLevel(next: Int, stats: LevelStats) {
         game?.startLevel(next)
-    }
-
-    override fun onPalette() {
-        Toast.makeText(this, "Themes arrive in Phase 6", Toast.LENGTH_SHORT).show()
-    }
-
-    // Shared by both hosts (Home gear and Game gear)
-    override fun onSettings() {
-        Toast.makeText(this, "Settings arrive in Phase 6", Toast.LENGTH_SHORT).show()
     }
 }

@@ -24,7 +24,9 @@ class ResultScreen(
     private val stats: LevelStats,
     private val todayCount: Int,
     private val onNext: () -> Unit,
-    private val onHome: () -> Unit
+    private val onHome: () -> Unit,
+    private val nextLabel: String = "Next Level",
+    private val showDots: Boolean = true
 ) : FrameLayout(context) {
 
     companion object {
@@ -117,12 +119,12 @@ class ResultScreen(
         dots.setLevel(stats.level, 5)
         val dotsLp = LinearLayout.LayoutParams(dp(300), dp(44))
         dotsLp.topMargin = dp(20)
-        col.addView(dots, dotsLp)
+        if (showDots) col.addView(dots, dotsLp)
 
         // ---- buttons
         val nextLp = LinearLayout.LayoutParams(dp(300), dp(56))
         nextLp.topMargin = dp(18)
-        col.addView(button("Next Level", if (master) UiColors.PURPLE else UiColors.BTN_BROWN,
+        col.addView(button(nextLabel, if (master) UiColors.PURPLE else UiColors.BTN_BROWN,
             Color.WHITE) { onNext() }, nextLp)
         val homeLp = LinearLayout.LayoutParams(dp(300), dp(52))
         homeLp.topMargin = dp(10)

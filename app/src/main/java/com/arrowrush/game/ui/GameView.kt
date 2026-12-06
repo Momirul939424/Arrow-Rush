@@ -59,6 +59,9 @@ class GameView @JvmOverloads constructor(
     var listener: Listener? = null
     var vibrationEnabled: Boolean = true
 
+    /** Dotted guideline grid on/off (Settings > Guideline). */
+    var showDots: Boolean = true
+
     /** When false taps are ignored (dialogs on top, loading, etc). */
     var inputEnabled: Boolean = true
 
@@ -471,7 +474,7 @@ class GameView @JvmOverloads constructor(
         linePaint.strokeWidth = lineW
         rayPaint.strokeWidth = lineW * 0.45f
 
-        drawDots(canvas, lv)
+        if (showDots) drawDots(canvas, lv)
 
         val n = lv.arrows.size
         for (i in 0 until n) {

@@ -13,6 +13,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.arrowrush.game.data.SessionState
+import com.arrowrush.game.game.LeagueEngine
 import com.arrowrush.game.util.TimeUtil
 
 /** Home: coins, settings, game logo, level dots, Play, League and Daily Challenge cards. */
@@ -122,14 +123,16 @@ class HomeScreen(context: Context) : FrameLayout(context) {
         column.addView(cards, LinearLayout.LayoutParams(MATCH, dp(124)))
 
         leagueSub.text = ""
-        val league = makeCard(IconView.TROPHY, "Bronze League", leagueSub, false) { host?.onLeague() }
+        val league = makeCard(IconView.TROPHY, LeagueEngine.TIER_NAMES[SessionState.league.tier] + " League", leagueSub, false) { host?.onLeague() }
         val leagueLp = LinearLayout.LayoutParams(0, MATCH, 1f)
         leagueLp.rightMargin = dp(8)
         cards.addView(league, leagueLp)
 
         val dailySub = TextView(context)
         val locked = cur < DAILY_UNLOCK_LEVEL
-        dailySub.text = if (locked) "Unlocks at Lv.$DAILY_UNLOCK_LEVEL" else "New level every day"
+        dailySub.text = if (locked) "Unlocks at Lv.$DAILY_UNLOCK_LEVEL"
+        else if (SessionState.dailyDoneDay == TimeUtil.dayId()) "Completed today"
+        else "Play today's level"
         val daily = makeCard(if (locked) IconView.LOCK else IconView.CALENDAR,
             "Daily Challenge", dailySub, locked) {
             host?.onDaily()
