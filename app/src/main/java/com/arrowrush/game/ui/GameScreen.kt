@@ -279,6 +279,8 @@ class GameScreen(context: Context) : FrameLayout(context) {
         val res = ResultCalculator.compute(st)
         SessionState.levelsToday++
         SessionState.totalScore += res.score
+        SessionState.currentLevel = maxOf(SessionState.currentLevel, st.level + 1)
+        SessionState.coins += res.stars * 10
         hideDialog()
         val rs = ResultScreen(
             context, res, st, SessionState.levelsToday,
