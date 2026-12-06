@@ -59,6 +59,9 @@ class GameView @JvmOverloads constructor(
     var listener: Listener? = null
     var vibrationEnabled: Boolean = true
 
+    /** When false taps are ignored (dialogs on top, loading, etc). */
+    var inputEnabled: Boolean = true
+
     var arrowColor: Int = 0xFF2B2118.toInt()
     var blockedColor: Int = 0xFFD9372B.toInt()
     var hintColor: Int = 0xFF4CAF50.toInt()
@@ -80,6 +83,9 @@ class GameView @JvmOverloads constructor(
 
     val arrowsRemaining: Int get() = board?.aliveCount ?: 0
     val totalArrows: Int get() = level?.arrows?.size ?: 0
+
+    /** Id of the arrow currently highlighted by a hint, or -1. */
+    val hintArrowId: Int get() = hintId
 
     private var level: Level? = null
     private var board: Board? = null
@@ -342,7 +348,7 @@ class GameView @JvmOverloads constructor(
 
     private fun handleTap(sx: Float, sy: Float) {
         val b = board ?: return
-        if (gameState != G_PLAY) return
+        if (!inputEnabled || gameState != G_PLAY) return
         val id = hitTest(sx, sy)
         if (id < 0) return
         if (b.canExit(id)) startSlide(id) else startBump(id)
