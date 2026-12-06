@@ -16,4 +16,18 @@ object UiColors {
     val BTN_BROWN = 0xFFB8742E.toInt()
     val BTN_LIGHT = 0xFFEFE2CE.toInt()
     val DIM = 0x99000000.toInt()
+
+    // Result screen
+    val RESULT_TOP = 0xFFD98A3D.toInt()
+    val RESULT_BOTTOM = 0xFFF7DDBA.toInt()
+    val MASTER_TOP = 0xFF3B1F5C.toInt()
+    val MASTER_BOTTOM = 0xFF7B4BB7.toInt()
+    val MUTED = 0xFF8A7560.toInt()
+    val LINE = 0xFFF0E6D6.toInt()
+    val STRIP = 0xFFF7EFE2.toInt()
+    val DOT_NORMAL = 0xFFD9A15E.toInt()
+    val STAR_GOLD = 0xFFF6B93B.toInt()
+    val STAR_EDGE = 0xFFE08A1A.toInt()
+    val STAR_OFF = 0xFFDDD0BC.toInt()
+    val STAR_OFF_EDGE = 0xFFC9BAA3.toInt()
 }

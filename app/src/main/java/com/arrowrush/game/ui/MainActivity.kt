@@ -3,10 +3,11 @@ package com.arrowrush.game.ui
 import android.app.Activity
 import android.os.Bundle
 import android.widget.Toast
+import com.arrowrush.game.game.LevelStats
 
 /**
- * Phase 3: hosts the GameScreen. Navigation (Splash / Home / Result)
- * arrives in later phases, so Back and Home simply close the app for now.
+ * Phase 4: hosts the GameScreen (which now shows the result card itself).
+ * Navigation (Splash / Home) arrives in Phase 5, so Back and Home close the app for now.
  */
 class MainActivity : Activity(), GameScreen.Host {
 

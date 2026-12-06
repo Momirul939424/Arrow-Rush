@@ -14,19 +14,11 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.arrowrush.game.data.SessionState
 import com.arrowrush.game.game.Level
 import com.arrowrush.game.game.LevelGenerator
-
-/** Numbers collected while a level is played (used by the result screen later). */
-data class LevelStats(
-    val level: Int,
-    val seconds: Int,
-    val mistakes: Int,
-    val hints: Int,
-    val correct: Int,
-    val bestCombo: Int,
-    val totalArrows: Int
-)
+import com.arrowrush.game.game.LevelStats
+import com.arrowrush.game.game.ResultCalculator
 
 /**
  * The whole game screen: top bar, lives, hint button, board, effects and dialogs.
@@ -68,6 +60,7 @@ class GameScreen(context: Context) : FrameLayout(context) {
     private var streak = 0
     private var correct = 0
     private var bestCombo = 0
+    private var comboBonus = 0
     private var halfShown = false
     private var eagleShown = false
     private var levelStartMs = 0L
@@ -182,6 +175,7 @@ class GameScreen(context: Context) : FrameLayout(context) {
         streak = 0
         correct = 0
         bestCombo = 0
+        comboBonus = 0
         halfShown = false
         eagleShown = false
         lastLightning = 0L
@@ -206,6 +200,7 @@ class GameScreen(context: Context) : FrameLayout(context) {
         correct++
         streak++
         if (streak > bestCombo) bestCombo = streak
+        comboBonus += minOf(streak - 1, 9) * 10
         overlay.setCombo(streak)
 
         val oldest = tapTimes[tapIdx]
@@ -242,7 +237,7 @@ class GameScreen(context: Context) : FrameLayout(context) {
         overlay.showPraise("WOW!", UiColors.ORANGE)
         overlay.startConfetti()
         val my = token
-        handler.postDelayed({ if (my == token) showPassCard() }, 1600)
+        handler.postDelayed({ if (my == token) showResult() }, 1600)
     }
 
     private fun handleFailed() {
@@ -257,7 +252,7 @@ class GameScreen(context: Context) : FrameLayout(context) {
     private fun currentStats(): LevelStats {
         val secs = ((SystemClock.uptimeMillis() - levelStartMs) / 1000L).toInt()
         return LevelStats(levelNo, secs, gameView.mistakes, gameView.hintsUsed,
-            correct, bestCombo, gameView.totalArrows)
+            correct, bestCombo, gameView.totalArrows, comboBonus)
     }
 
     // ------------------------------------------------------------------ hint
@@ -279,17 +274,19 @@ class GameScreen(context: Context) : FrameLayout(context) {
 
     // --------------------------------------------------------------- dialogs
 
-    private fun showPassCard() {
+    private fun showResult() {
         val st = currentStats()
-        val mm = st.seconds / 60
-        val ss = st.seconds % 60
-        val time = "$mm:${if (ss < 10) "0$ss" else "$ss"}"
-        showDialog(
-            "Level ${st.level} Complete!",
-            "Time $time   Mistakes ${st.mistakes}   Hints ${st.hints}",
-            "Next Level", { host?.onNextLevel(st.level + 1, st) },
-            "Home", { host?.onHome() }
+        val res = ResultCalculator.compute(st)
+        SessionState.levelsToday++
+        SessionState.totalScore += res.score
+        hideDialog()
+        val rs = ResultScreen(
+            context, res, st, SessionState.levelsToday,
+            { host?.onNextLevel(st.level + 1, st) },
+            { host?.onHome() }
         )
+        addView(rs, FrameLayout.LayoutParams(MATCH, MATCH))
+        dialog = rs
     }
 
     private fun styledButton(label: String, filled: Boolean, action: () -> Unit): Button {
