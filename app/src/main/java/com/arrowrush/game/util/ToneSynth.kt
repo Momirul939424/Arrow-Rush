@@ -113,28 +113,161 @@ object ToneSynth {
         return toShorts(buf, 0.7)
     }
 
-    /** 16 second calm background loop (pentatonic notes over a slow bass). */
+    // ------------------------------------------------------------------ music
+    //
+    // An original, slow, warm ambient loop: soft pads, a deep bass, gentle bell notes and
+    // a soft echo. 70 BPM, C major, 16 bars (about 55 seconds). The loop is circular, so the
+    // end flows into the start without a click.
+
+    const val BPM = 70
+    private const val BEAT = RATE * 60 / BPM
+    private const val BAR = BEAT * 4
+    private const val BARS = 16
+
+    /** Number of samples in one music loop. */
+    const val MUSIC_SAMPLES = BAR * BARS
+
+    private class Chord(val bass: Int, val pad: IntArray)
+
+    private val CHORDS = mapOf(
+        "Cmaj9" to Chord(36, intArrayOf(55, 59, 62, 64)),
+        "G6" to Chord(43, intArrayOf(59, 62, 64, 67)),
+        "Am9" to Chord(45, intArrayOf(55, 60, 64, 71)),
+        "Fmaj7" to Chord(41, intArrayOf(57, 60, 64, 69)),
+        "Em7" to Chord(40, intArrayOf(55, 59, 62, 67)),
+        "Am7" to Chord(45, intArrayOf(55, 60, 64, 67)),
+        "G" to Chord(43, intArrayOf(55, 59, 62, 67)),
+        "CE" to Chord(40, intArrayOf(55, 60, 64, 71))
+    )
+
+    private val PROG = arrayOf(
+        "Cmaj9", "G6", "Am9", "Fmaj7", "Cmaj9", "G6", "Am9", "Fmaj7",
+        "Fmaj7", "CE", "Am9", "G6", "Fmaj7", "G", "Am7", "G6"
+    )
+
+    private fun mtof(m: Int): Double = 440.0 * 2.0.pow((m - 69) / 12.0)
+
+    private fun smooth(x: Double): Double {
+        val c = if (x < 0.0) 0.0 else if (x > 1.0) 1.0 else x
+        return c * c * (3.0 - 2.0 * c)
+    }
+
+    private fun wrap(i: Int): Int {
+        var k = i % MUSIC_SAMPLES
+        if (k < 0) k += MUSIC_SAMPLES
+        return k
+    }
+
+    /** Warm pad: two slightly detuned sines plus a quiet sub-octave, slow fade in/out. */
+    private fun addPad(buf: DoubleArray, start: Int, freq: Double, amp: Double) {
+        val len = BAR + RATE
+        val lenSec = len.toDouble() / RATE
+        for (i in 0 until len) {
+            val t = i.toDouble() / RATE
+            val env = smooth(t / 1.0) * smooth((lenSec - t) / 1.0)
+            val w = 0.5 * (sin(2.0 * PI * freq * 0.997 * t) + sin(2.0 * PI * freq * 1.003 * t)) +
+                0.10 * sin(PI * freq * t)
+            buf[wrap(start - RATE / 2 + i)] += amp * env * w
+        }
+    }
+
+    private fun addBass(buf: DoubleArray, start: Int, freq: Double, amp: Double) {
+        val len = BAR + RATE / 2
+        val lenSec = len.toDouble() / RATE
+        for (i in 0 until len) {
+            val t = i.toDouble() / RATE
+            val env = smooth(t / 0.15) * smooth((lenSec - t) / 0.5)
+            val w = sin(2.0 * PI * freq * t) + 0.35 * sin(4.0 * PI * freq * t)
+            buf[wrap(start + i)] += amp * env * w
+        }
+    }
+
+    /** Soft low heartbeat on the beat. */
+    private fun addThump(buf: DoubleArray, start: Int, freq: Double, amp: Double) {
+        val len = (0.6 * RATE).toInt()
+        for (i in 0 until len) {
+            val t = i.toDouble() / RATE
+            buf[wrap(start + i)] += amp * sin(2.0 * PI * freq * t) * exp(-6.0 * t) * smooth(t / 0.004)
+        }
+    }
+
+    /** Gentle bell / marimba-like note. */
+    private fun addBell(buf: DoubleArray, start: Int, freq: Double, amp: Double) {
+        val len = (3.0 * RATE).toInt()
+        for (i in 0 until len) {
+            val t = i.toDouble() / RATE
+            val e = exp(-2.0 * t)
+            val w = e * (sin(2.0 * PI * freq * t) + 0.35 * e * sin(4.0 * PI * freq * t))
+            buf[wrap(start + i)] += amp * smooth(t / 0.005) * w
+        }
+    }
+
+    private fun echo(src: DoubleArray, dst: DoubleArray, delay: Int, gain: Double) {
+        val n = src.size
+        for (i in 0 until n) {
+            dst[i] += gain * src[(i - delay + n) % n]
+        }
+    }
+
+    /** Calm, deep and warm background loop, [MUSIC_SAMPLES] samples long. */
     fun music(): ShortArray {
-        val seconds = 16
-        val buf = DoubleArray(seconds * RATE)
-        val bass = doubleArrayOf(130.81, 110.0, 87.31, 98.0)
-        for (k in bass.indices) {
-            note(buf, k * 4 * RATE, bass[k], 4.2, 0.5, 0.15)
+        val main = DoubleArray(MUSIC_SAMPLES)
+        val bells = DoubleArray(MUSIC_SAMPLES)
+
+        for (bar in PROG.indices) {
+            val chord = CHORDS[PROG[bar]] ?: continue
+            val s = bar * BAR
+            for (m in chord.pad) addPad(main, s, mtof(m), 0.22)
+            addBass(main, s, mtof(chord.bass), 0.32)
+            addThump(main, s, mtof(chord.bass), 0.20)
+            addThump(main, s + 2 * BEAT, mtof(chord.bass), 0.10)
         }
-        val scale = doubleArrayOf(261.63, 293.66, 329.63, 392.0, 440.0, 523.25)
-        val rnd = Random(2026)
-        for (k in 0 until seconds) {
-            if (rnd.nextInt(4) == 0) continue
-            val f = scale[rnd.nextInt(scale.size)]
-            note(buf, k * RATE, f, 1.6, 0.35, 2.2)
+
+        // Soft melody: chord tones and a pentatonic scale, always moving to a nearby note.
+        val rnd = Random(2027L)
+        val penta = intArrayOf(72, 74, 76, 79, 81)
+        var last = 76
+        for (bar in PROG.indices) {
+            val chord = CHORDS[PROG[bar]] ?: continue
+            val pool = IntArray(chord.pad.size + penta.size)
+            for (i in chord.pad.indices) pool[i] = chord.pad[i] + 12
+            for (i in penta.indices) pool[chord.pad.size + i] = penta[i]
+            for (slot in 0 until 8) {
+                val p = if (slot % 2 == 0) 0.75 else 0.35
+                if (rnd.nextDouble() >= p) continue
+                var best = -1
+                var bd = 999
+                for (k in 0 until 3) {
+                    val c = pool[rnd.nextInt(pool.size)]
+                    val d = abs(c - last)
+                    if (d < bd) {
+                        bd = d
+                        best = c
+                    }
+                }
+                last = best
+                val amp = 0.22 + 0.16 * rnd.nextDouble()
+                addBell(bells, bar * BAR + slot * BEAT / 2, mtof(best), amp)
+            }
         }
-        val fade = (0.1 * RATE).toInt()
-        for (i in 0 until fade) {
-            val g = i.toDouble() / fade
-            buf[i] *= g
-            buf[buf.size - 1 - i] *= g
+
+        // Dreamy echo on the bells only (keeps the bass clean).
+        val wet = bells.copyOf()
+        echo(bells, wet, BEAT * 3 / 4, 0.35)
+        echo(bells, wet, BEAT * 3 / 2, 0.22)
+        echo(bells, wet, 8158, 0.14)
+        for (i in main.indices) main[i] += wet[i]
+
+        // Warm low-pass (two passes: the second starts from the end state, so the loop is seamless).
+        val a = 1.0 - exp(-2.0 * PI * 1800.0 / RATE)
+        var y = 0.0
+        for (pass in 0..1) {
+            for (i in main.indices) {
+                y += a * (main[i] - y)
+                wet[i] = y
+            }
         }
-        return toShorts(buf, 0.35)
+        return toShorts(wet, 0.5)
     }
 
     /** Wraps samples in a minimal WAV file (16-bit PCM, mono). */

@@ -28,10 +28,19 @@ class ToneSynthTest {
     }
 
     @Test
-    fun musicIsSixteenSecondsAndQuieterThanEffects() {
+    fun musicLoopHasTheRightLengthAndLevel() {
         val m = ToneSynth.music()
-        assertEquals(16 * ToneSynth.RATE, m.size)
-        assertTrue(peak(m) in 1000..14000)
+        assertEquals(ToneSynth.MUSIC_SAMPLES, m.size)
+        // about 55 seconds
+        assertTrue(m.size > 50 * ToneSynth.RATE && m.size < 60 * ToneSynth.RATE)
+        assertTrue(peak(m) in 10000..20000)
+    }
+
+    @Test
+    fun musicLoopsWithoutAClick() {
+        val m = ToneSynth.music()
+        val jump = Math.abs(m[0].toInt() - m[m.size - 1].toInt())
+        assertTrue("jump at loop point = $jump", jump < 2000)
     }
 
     @Test
