@@ -14,6 +14,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.arrowrush.game.data.SessionState
 import com.arrowrush.game.game.LeagueEngine
+import com.arrowrush.game.util.SoundManager
 import com.arrowrush.game.util.TimeUtil
 
 /** Home: coins, settings, game logo, level dots, Play, League and Daily Challenge cards. */
@@ -111,7 +112,10 @@ class HomeScreen(context: Context) : FrameLayout(context) {
         playBg.cornerRadius = 36f * d
         play.background = playBg
         play.stateListAnimator = null
-        play.setOnClickListener { host?.onPlay(cur) }
+        play.setOnClickListener {
+            SoundManager.play(SoundManager.CLICK)
+            host?.onPlay(cur)
+        }
         val playLp = LinearLayout.LayoutParams(dp(280), dp(72))
         playLp.gravity = Gravity.CENTER_HORIZONTAL
         column.addView(play, playLp)

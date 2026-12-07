@@ -13,6 +13,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
+import com.arrowrush.game.util.SoundManager
 
 /** Small helpers shared by the Phase 6 screens. */
 object UiKit {
@@ -38,7 +39,10 @@ object UiKit {
         b.setTextColor(textColor)
         b.background = roundBg(ctx, bg, 28f)
         b.stateListAnimator = null
-        b.setOnClickListener { action() }
+        b.setOnClickListener {
+            SoundManager.play(SoundManager.CLICK)
+            action()
+        }
         return b
     }
 

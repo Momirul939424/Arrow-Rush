@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.os.SystemClock
 import android.view.View
+import com.arrowrush.game.util.SoundManager
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -21,6 +22,7 @@ class StarsView(context: Context) : View(context) {
     private var earned = 3
     private var startTime = 0L
     private var playing = false
+    private val played = BooleanArray(3)
 
     private val offsets = floatArrayOf(-1f, 0f, 1f)
     private val rotations = floatArrayOf(-14f, 0f, 14f)
@@ -35,6 +37,7 @@ class StarsView(context: Context) : View(context) {
 
     fun play(earnedStars: Int) {
         earned = earnedStars
+        for (i in 0..2) played[i] = false
         startTime = SystemClock.uptimeMillis()
         playing = true
         invalidate()
@@ -62,6 +65,10 @@ class StarsView(context: Context) : View(context) {
             if (p < 0f) {
                 animating = true
                 continue
+            }
+            if (!played[i]) {
+                played[i] = true
+                if (i < earned) SoundManager.play(SoundManager.POP)
             }
             val pp = if (p > 1f) 1f else p
             if (p < 1f) animating = true

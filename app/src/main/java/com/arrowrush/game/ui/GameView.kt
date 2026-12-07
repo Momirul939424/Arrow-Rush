@@ -15,6 +15,7 @@ import android.view.View
 import android.view.ViewConfiguration
 import com.arrowrush.game.game.Board
 import com.arrowrush.game.game.Level
+import com.arrowrush.game.util.SoundManager
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -285,6 +286,21 @@ class GameView @JvmOverloads constructor(
         return id
     }
 
+    private val tmpPoint = FloatArray(2)
+
+    /** Middle of an arrow that can leave right now, in this view's pixels (tutorial hand). */
+    fun exitablePoint(): FloatArray? {
+        val b = board ?: return null
+        val lv = level ?: return null
+        val id = b.findExitable()
+        if (id < 0) return null
+        val a = lv.arrows[id]
+        val c = a.cells[a.cells.size / 2]
+        tmpPoint[0] = tx + (c % cols + 0.5f) * scale
+        tmpPoint[1] = ty + (c / cols + 0.5f) * scale
+        return tmpPoint
+    }
+
     // -------------------------------------------------------------- layout
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -426,6 +442,7 @@ class GameView @JvmOverloads constructor(
         aStart[id] = SystemClock.uptimeMillis()
         aDur[id] = (220 + travel * 6).toInt().coerceIn(260, 420)
         b.remove(id)
+        SoundManager.play(SoundManager.SWOOSH)
         slidingCount++
         if (hintId == id) hintId = -1
         listener?.onArrowExit(b.aliveCount, lv.arrows.size)
@@ -441,6 +458,7 @@ class GameView @JvmOverloads constructor(
         aRed[id] = now + 600
         lives--
         mistakes++
+        SoundManager.play(SoundManager.BUMP)
         vibrate()
         listener?.onBlocked(lives)
         if (lives <= 0) {

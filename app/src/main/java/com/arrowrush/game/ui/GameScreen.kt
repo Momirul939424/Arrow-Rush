@@ -18,7 +18,10 @@ import com.arrowrush.game.game.DailyChallenge
 import com.arrowrush.game.game.Level
 import com.arrowrush.game.game.LevelGenerator
 import com.arrowrush.game.game.LevelStats
+import com.arrowrush.game.data.Storage
 import com.arrowrush.game.game.ResultCalculator
+import com.arrowrush.game.util.SoundManager
+import com.arrowrush.game.util.TimeUtil
 
 /**
  * The whole game screen: top bar, lives, hint button, board, effects and dialogs.
@@ -45,6 +48,10 @@ class GameScreen(context: Context) : FrameLayout(context) {
 
     private val gameView = GameView(context)
     private val overlay = FxOverlayView(context)
+    private val tutorial = TutorialOverlayView(context)
+    private val locA = IntArray(2)
+    private val locB = IntArray(2)
+    private val tutPoint = FloatArray(2)
     private val title = TextView(context)
     private val hardTag = TextView(context)
     private val livesView = LivesView(context)
@@ -121,6 +128,8 @@ class GameScreen(context: Context) : FrameLayout(context) {
 
         // ---- effects on top
         addView(overlay, FrameLayout.LayoutParams(MATCH, MATCH))
+        addView(tutorial, FrameLayout.LayoutParams(MATCH, MATCH))
+        tutorial.targetProvider = { tutorialTarget() }
 
         gameView.listener = object : GameView.Listener {
             override fun onArrowExit(remaining: Int, total: Int) {
@@ -144,6 +153,24 @@ class GameScreen(context: Context) : FrameLayout(context) {
 
         applyTheme()
         applySettings()
+    }
+
+    /** Where the tutorial hand should tap (overlay coordinates), or null. */
+    private fun tutorialTarget(): FloatArray? {
+        if (!tutorial.active || dialog != null || gameView.gameState != GameView.G_PLAY) return null
+        val p = gameView.exitablePoint() ?: return null
+        gameView.getLocationOnScreen(locA)
+        tutorial.getLocationOnScreen(locB)
+        tutPoint[0] = p[0] + locA[0] - locB[0]
+        tutPoint[1] = p[1] + locA[1] - locB[1]
+        return tutPoint
+    }
+
+    /** Floating praise text with a ding and (if enabled) a spoken voice. */
+    private fun praise(text: String, color: Int) {
+        overlay.showPraise(text, color)
+        SoundManager.play(SoundManager.DING)
+        SoundManager.speak(text)
     }
 
     // ----------------------------------------------------------- theme/settings
@@ -196,6 +223,7 @@ class GameScreen(context: Context) : FrameLayout(context) {
         gameView.loadLevel(lv)
         gameView.inputEnabled = true
         levelNo = lv.number
+        tutorial.active = !isDaily && lv.number <= 2
         title.text = if (isDaily) "Daily Challenge" else "Level ${lv.number}"
         hardTag.visibility = if (lv.isHard) View.VISIBLE else View.INVISIBLE
         applyTheme()
@@ -242,19 +270,19 @@ class GameScreen(context: Context) : FrameLayout(context) {
 
         var praised = false
         if (correct >= 5 && now - oldest <= 4000L && now - lastLightning > 8000L) {
-            overlay.showPraise("Lightning Fast!", UiColors.ORANGE)
+            praise("Lightning Fast!", UiColors.ORANGE)
             lastLightning = now
             praised = true
         }
         if (!praised) {
             when (streak) {
-                3 -> overlay.showPraise("Good!", UiColors.GREEN)
-                6 -> overlay.showPraise("Awesome!", UiColors.PURPLE)
-                10 -> overlay.showPraise("Wonderful!", UiColors.RED)
+                3 -> praise("Good!", UiColors.GREEN)
+                6 -> praise("Awesome!", UiColors.PURPLE)
+                10 -> praise("Wonderful!", UiColors.RED)
                 else -> {
                     if (!eagleShown && correct == 15 && gameView.mistakes == 0 && gameView.hintsUsed == 0) {
                         eagleShown = true
-                        overlay.showPraise("Eagle Eye!", UiColors.DROP_BLUE)
+                        praise("Eagle Eye!", UiColors.DROP_BLUE)
                     }
                 }
             }
@@ -268,6 +296,8 @@ class GameScreen(context: Context) : FrameLayout(context) {
     private fun handleCleared() {
         gameView.inputEnabled = false
         overlay.showPraise("WOW!", UiColors.ORANGE)
+        SoundManager.play(SoundManager.WIN)
+        SoundManager.speak("Wow!")
         overlay.startConfetti()
         val my = token
         handler.postDelayed({ if (my == token) showResult() }, 1600)
@@ -275,6 +305,7 @@ class GameScreen(context: Context) : FrameLayout(context) {
 
     private fun handleFailed() {
         gameView.inputEnabled = false
+        SoundManager.play(SoundManager.FAIL)
         showDialog(
             "Level Failed", "You ran out of lives.",
             "Retry", { retry() },
@@ -310,6 +341,7 @@ class GameScreen(context: Context) : FrameLayout(context) {
     private fun showResult() {
         val st = currentStats()
         val res = ResultCalculator.compute(st)
+        SessionState.touchDay(TimeUtil.dayId())
         SessionState.levelsToday++
         SessionState.totalScore += res.score
         SessionState.coins += res.stars * 10
@@ -319,6 +351,7 @@ class GameScreen(context: Context) : FrameLayout(context) {
             SessionState.dailyStars = res.stars
         } else {
             SessionState.currentLevel = maxOf(SessionState.currentLevel, st.level + 1)
+            SessionState.recordStars(st.level, res.stars)
         }
         hideDialog()
         val daily = isDaily
@@ -331,6 +364,7 @@ class GameScreen(context: Context) : FrameLayout(context) {
         )
         addView(rs, FrameLayout.LayoutParams(MATCH, MATCH))
         dialog = rs
+        Storage.save(context.applicationContext)
     }
 
     // --------------------------------------------------------------- dialogs
@@ -446,7 +480,10 @@ class GameScreen(context: Context) : FrameLayout(context) {
             applySettings()
         })
         sec.addView(UiKit.divider(context))
-        sec.addView(UiKit.switchRow(context, "Music", Settings.musicOn) { Settings.musicOn = it })
+        sec.addView(UiKit.switchRow(context, "Music", Settings.musicOn) {
+            Settings.musicOn = it
+            SoundManager.refreshMusic()
+        })
         sec.addView(UiKit.divider(context))
         sec.addView(UiKit.switchRow(context, "Voice", Settings.voiceOn) { Settings.voiceOn = it })
         sec.addView(UiKit.divider(context))

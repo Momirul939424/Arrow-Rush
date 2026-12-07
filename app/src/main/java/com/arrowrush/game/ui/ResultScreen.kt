@@ -16,6 +16,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.arrowrush.game.game.LevelResult
 import com.arrowrush.game.game.LevelStats
+import com.arrowrush.game.util.SoundManager
 
 /** Result card shown after a level is cleared. */
 class ResultScreen(
@@ -195,7 +196,10 @@ class ResultScreen(
         bg.setColor(bgColor)
         b.background = bg
         b.stateListAnimator = null
-        b.setOnClickListener { action() }
+        b.setOnClickListener {
+            SoundManager.play(SoundManager.CLICK)
+            action()
+        }
         return b
     }
 

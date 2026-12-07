@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.view.View
+import com.arrowrush.game.util.SoundManager
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
@@ -65,6 +66,11 @@ class IconView(context: Context, private val kind: Int) : View(context) {
     override fun setPressed(pressed: Boolean) {
         super.setPressed(pressed)
         alpha = if (pressed) 0.55f else 1f
+    }
+
+    override fun performClick(): Boolean {
+        SoundManager.play(SoundManager.CLICK)
+        return super.performClick()
     }
 
     override fun onDraw(canvas: Canvas) {

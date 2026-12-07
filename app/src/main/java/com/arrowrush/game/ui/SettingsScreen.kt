@@ -1,5 +1,6 @@
 package com.arrowrush.game.ui
 
+import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -12,6 +13,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.arrowrush.game.data.Settings
+import com.arrowrush.game.util.SoundManager
 
 /** Settings: profile, switches, backup, rate, feedback and legal pages. */
 class SettingsScreen(
@@ -19,7 +21,9 @@ class SettingsScreen(
     private val onBack: () -> Unit,
     private val onProfile: () -> Unit,
     private val onPrivacy: () -> Unit,
-    private val onTerms: () -> Unit
+    private val onTerms: () -> Unit,
+    private val onExport: () -> Unit,
+    private val onImport: () -> Unit
 ) : FrameLayout(context) {
 
     private fun dp(v: Int): Int = UiKit.dp(context, v)
@@ -78,7 +82,10 @@ class SettingsScreen(
         switches.addView(UiKit.divider(context))
         switches.addView(UiKit.switchRow(context, "Vibration", Settings.vibrationOn) { Settings.vibrationOn = it })
         switches.addView(UiKit.divider(context))
-        switches.addView(UiKit.switchRow(context, "Music", Settings.musicOn) { Settings.musicOn = it })
+        switches.addView(UiKit.switchRow(context, "Music", Settings.musicOn) {
+            Settings.musicOn = it
+            SoundManager.refreshMusic()
+        })
         switches.addView(UiKit.divider(context))
         switches.addView(UiKit.switchRow(context, "Voice", Settings.voiceOn) { Settings.voiceOn = it })
         switches.addView(UiKit.divider(context))
@@ -87,9 +94,7 @@ class SettingsScreen(
 
         // ---- backup, rate, feedback
         val actions = UiKit.section(context)
-        actions.addView(UiKit.chevronRow(context, "Save Your Progress") {
-            toast("Backup (export / import) arrives in Phase 7")
-        })
+        actions.addView(UiKit.chevronRow(context, "Save Your Progress") { backupDialog() })
         actions.addView(UiKit.divider(context))
         actions.addView(UiKit.chevronRow(context, "Rate Us") { rateUs() })
         actions.addView(UiKit.divider(context))
@@ -108,6 +113,15 @@ class SettingsScreen(
         val lp = LinearLayout.LayoutParams(UiKit.MATCH, UiKit.WRAP)
         lp.topMargin = dp(14)
         parent.addView(section, lp)
+    }
+
+    private fun backupDialog() {
+        AlertDialog.Builder(context)
+            .setTitle("Save Your Progress")
+            .setItems(arrayOf("Export a backup file", "Restore from a backup file")) { _, which ->
+                if (which == 0) onExport() else onImport()
+            }
+            .show()
     }
 
     private fun toast(msg: String) {
