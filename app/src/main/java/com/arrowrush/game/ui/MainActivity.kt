@@ -18,6 +18,7 @@ import com.arrowrush.game.data.Storage
 import com.arrowrush.game.game.DailyChallenge
 import com.arrowrush.game.game.LeagueEngine
 import com.arrowrush.game.game.LevelStats
+import com.arrowrush.game.util.AdManager
 import com.arrowrush.game.util.SoundManager
 import com.arrowrush.game.util.TimeUtil
 
@@ -46,6 +47,8 @@ class MainActivity : Activity(), GameScreen.Host, HomeScreen.Host {
         root = FrameLayout(this)
         root.setBackgroundColor(UiColors.CREAM)
         setContentView(root)
+        AdManager.init(this)
+        AdManager.attachBanner(this, root)
         showSplash()
     }
 
@@ -72,6 +75,7 @@ class MainActivity : Activity(), GameScreen.Host, HomeScreen.Host {
         view.animate().alpha(1f).setDuration(250).start()
         if (old != null) root.removeView(old)
         current = view
+        AdManager.updateBanner(name == "home")
     }
 
     private fun showSplash() {
@@ -247,6 +251,6 @@ class MainActivity : Activity(), GameScreen.Host, HomeScreen.Host {
     }
 
     override fun onNextLevel(next: Int, stats: LevelStats) {
-        game?.startLevel(next)
+        AdManager.onLevelCompleted(this) { game?.startLevel(next) }
     }
 }

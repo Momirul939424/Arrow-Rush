@@ -31,6 +31,7 @@ android {
 }
 
 dependencies {
+    implementation("com.google.android.gms:play-services-ads:23.6.0")
     testImplementation("junit:junit:4.13.2")
     // org.json is built into Android; unit tests on the PC/phone JVM need the real library.
     testImplementation("org.json:json:20231013")
