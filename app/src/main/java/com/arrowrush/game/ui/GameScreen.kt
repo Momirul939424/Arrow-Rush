@@ -308,6 +308,16 @@ class GameScreen(context: Context) : FrameLayout(context) {
     private fun handleFailed() {
         gameView.inputEnabled = false
         SoundManager.play(SoundManager.FAIL)
+        val act = context as? Activity
+        if (act != null) {
+            showDialog(
+                "Level Failed", "You ran out of lives.",
+                "Watch Ad: +1 Life", { reviveWithAd(act) },
+                "Retry", { retry() },
+                "Home", { host?.onHome() }
+            )
+            return
+        }
         showDialog(
             "Level Failed", "You ran out of lives.",
             "Retry", { retry() },
@@ -438,6 +448,11 @@ class GameScreen(context: Context) : FrameLayout(context) {
         val p2 = LinearLayout.LayoutParams(MATCH, dp(52))
         p2.topMargin = dp(10)
         card.addView(UiKit.button(context, secondary, UiColors.BTN_LIGHT, UiColors.BROWN, onSecondary), p2)
+        if (tertiary != null && onTertiary != null) {
+            val p3 = LinearLayout.LayoutParams(MATCH, dp(52))
+            p3.topMargin = dp(10)
+            card.addView(UiKit.button(context, tertiary, UiColors.BTN_LIGHT, UiColors.BROWN, onTertiary), p3)
+        }
         attach(panel)
     }
 
