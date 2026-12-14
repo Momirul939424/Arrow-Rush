@@ -1,5 +1,6 @@
 package com.arrowrush.game.ui
 
+import android.app.Activity
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
@@ -20,6 +21,7 @@ import com.arrowrush.game.game.LevelGenerator
 import com.arrowrush.game.game.LevelStats
 import com.arrowrush.game.data.Storage
 import com.arrowrush.game.game.ResultCalculator
+import com.arrowrush.game.util.AdManager
 import com.arrowrush.game.util.SoundManager
 import com.arrowrush.game.util.TimeUtil
 
@@ -313,6 +315,17 @@ class GameScreen(context: Context) : FrameLayout(context) {
         )
     }
 
+    private fun reviveWithAd(act: Activity) {
+        AdManager.showRewarded(act,
+            {
+                hideDialog()
+                gameView.revive()
+                livesView.setLives(1, false)
+            },
+            { android.widget.Toast.makeText(context, "Ad not available", android.widget.Toast.LENGTH_SHORT).show() }
+        )
+    }
+
     private fun currentStats(): LevelStats {
         val secs = ((SystemClock.uptimeMillis() - levelStartMs) / 1000L).toInt()
         return LevelStats(levelNo, secs, gameView.mistakes, gameView.hintsUsed,
@@ -402,7 +415,9 @@ class GameScreen(context: Context) : FrameLayout(context) {
         primary: String,
         onPrimary: () -> Unit,
         secondary: String,
-        onSecondary: () -> Unit
+        onSecondary: () -> Unit,
+        tertiary: String? = null,
+        onTertiary: (() -> Unit)? = null
     ) {
         hideDialog()
         val (panel, card) = cardPanel()

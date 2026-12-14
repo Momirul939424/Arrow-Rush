@@ -468,6 +468,14 @@ class GameView @JvmOverloads constructor(
         invalidate()
     }
 
+    fun revive() {
+        lives = 1
+        failAt = 0L
+        gameState = G_PLAY
+        inputEnabled = true
+        invalidate()
+    }
+
     private fun vibrate() {
         if (!vibrationEnabled) return
         val v = vibrator ?: return
