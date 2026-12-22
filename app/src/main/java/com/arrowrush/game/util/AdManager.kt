@@ -109,7 +109,7 @@ object AdManager {
         RewardedAd.load(activity, REWARDED_ID, AdRequest.Builder().build(),
             object : RewardedAdLoadCallback() {
                 override fun onAdLoaded(ad: RewardedAd) { rewarded = ad }
-                override fun onAdFailedToLoad(e: LoadAdError) { rewarded = null }
+                override fun onAdFailedToLoad(e: LoadAdError) { rewarded = null; android.widget.Toast.makeText(activity, "Ad error " + e.code + ": " + e.message, android.widget.Toast.LENGTH_LONG).show() }
             })
     }
 }
