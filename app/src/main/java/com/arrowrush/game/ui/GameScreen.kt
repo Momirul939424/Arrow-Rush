@@ -40,7 +40,6 @@ class GameScreen(context: Context) : FrameLayout(context) {
     companion object {
         private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
         private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
-        private const val FREE_HINTS = 3
     }
 
     var host: Host? = null
@@ -68,7 +67,6 @@ class GameScreen(context: Context) : FrameLayout(context) {
     private var isDaily = false
     private var dailyDayId = 0
     private var token = 0
-    private var hintsLeft = FREE_HINTS
     private var streak = 0
     private var correct = 0
     private var bestCombo = 0
@@ -234,7 +232,6 @@ class GameScreen(context: Context) : FrameLayout(context) {
     }
 
     private fun resetStats() {
-        hintsLeft = FREE_HINTS
         streak = 0
         correct = 0
         bestCombo = 0
@@ -345,18 +342,18 @@ class GameScreen(context: Context) : FrameLayout(context) {
     // ------------------------------------------------------------------ hint
 
     private fun useHint() {
-        if (hintsLeft <= 0) return
         if (gameView.hintArrowId >= 0) return
         if (gameView.gameState != GameView.G_PLAY) return
-        if (gameView.showHint() >= 0) {
-            hintsLeft--
-            updateHintBadge()
-        }
+        val act = context as? Activity ?: return
+        AdManager.showRewarded(act,
+            { gameView.showHint() },
+            { android.widget.Toast.makeText(context, "Ad not available", android.widget.Toast.LENGTH_SHORT).show() }
+        )
     }
 
     private fun updateHintBadge() {
-        hintBtn.badge = if (hintsLeft > 0) hintsLeft.toString() else null
-        hintBtn.dimmed = hintsLeft <= 0
+        hintBtn.badge = "▶"
+        hintBtn.dimmed = false
     }
 
     // ---------------------------------------------------------------- result
