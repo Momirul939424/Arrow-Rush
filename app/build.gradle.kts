@@ -36,3 +36,17 @@ dependencies {
     // org.json is built into Android; unit tests on the PC/phone JVM need the real library.
     testImplementation("org.json:json:20231013")
 }
+
+android {
+    signingConfigs {
+        create("myrelease") {
+            storeFile = file(System.getenv("KEYSTORE_FILE") ?: "missing.jks")
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = "arrowrush"
+            keyPassword = System.getenv("KEYSTORE_PASSWORD")
+        }
+    }
+    buildTypes {
+        getByName("release") { signingConfig = signingConfigs.getByName("myrelease") }
+    }
+}

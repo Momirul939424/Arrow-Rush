@@ -1,4 +1,4 @@
-name: Build Debug APK
+name: Build Release APK
 on:
   push:
     branches: [ main ]
@@ -16,9 +16,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: 8.5
-      - name: Build debug APK
-        run: gradle assembleDebug --no-daemon -Pandroid.aapt2FromMavenOverride=
+      - name: Decode keystore
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/arrowrush.jks"
+      - name: Build release APK
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/arrowrush.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: gradle assembleRelease --no-daemon -Pandroid.aapt2FromMavenOverride=
       - uses: actions/upload-artifact@v4
         with:
-          name: ArrowRush-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: ArrowRush-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
