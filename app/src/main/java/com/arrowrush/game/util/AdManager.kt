@@ -22,6 +22,7 @@ object AdManager {
     private const val INTERSTITIAL_ID = "ca-app-pub-8911625302420846/2908376420"
     private const val REWARDED_ID = "ca-app-pub-8911625302420846/5885893556"
     private const val LEVELS_PER_AD = 3
+    private const val ADS_ENABLED = false
 
     private var banner: AdView? = null
     private var interstitial: InterstitialAd? = null
@@ -29,12 +30,14 @@ object AdManager {
     private var counter = 0
 
     fun init(activity: Activity) {
+        if (!ADS_ENABLED) return
         MobileAds.initialize(activity) {}
         loadInterstitial(activity)
         loadRewarded(activity)
     }
 
     fun attachBanner(activity: Activity, root: FrameLayout) {
+        if (!ADS_ENABLED) return
         val ad = AdView(activity)
         ad.setAdSize(AdSize.BANNER)
         ad.adUnitId = BANNER_ID
@@ -75,9 +78,10 @@ object AdManager {
         }
     }
 
-    fun isRewardedReady(): Boolean = rewarded != null
+    fun isRewardedReady(): Boolean = !ADS_ENABLED || rewarded != null
 
     fun showRewarded(activity: Activity, onReward: () -> Unit, onUnavailable: () -> Unit) {
+        if (!ADS_ENABLED) { onReward(); return }
         val ad = rewarded
         if (ad == null) {
             loadRewarded(activity)
@@ -109,7 +113,7 @@ object AdManager {
         RewardedAd.load(activity, REWARDED_ID, AdRequest.Builder().build(),
             object : RewardedAdLoadCallback() {
                 override fun onAdLoaded(ad: RewardedAd) { rewarded = ad }
-                override fun onAdFailedToLoad(e: LoadAdError) { rewarded = null; android.widget.Toast.makeText(activity, "Ad error " + e.code + ": " + e.message, android.widget.Toast.LENGTH_LONG).show() }
+                override fun onAdFailedToLoad(e: LoadAdError) { rewarded = null }
             })
     }
 }
