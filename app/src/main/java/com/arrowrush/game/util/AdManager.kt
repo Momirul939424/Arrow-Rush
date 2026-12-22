@@ -18,9 +18,9 @@ import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 
 object AdManager {
     // TEST ID: release-এর আগে আসল ID বসাতে হবে
-    private const val BANNER_ID = "ca-app-pub-3940256099942544/6300978111"
-    private const val INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712"
-    private const val REWARDED_ID = "ca-app-pub-3940256099942544/5224354917"
+    private const val BANNER_ID = "ca-app-pub-8911625302420846/8396506829"
+    private const val INTERSTITIAL_ID = "ca-app-pub-8911625302420846/2908376420"
+    private const val REWARDED_ID = "ca-app-pub-8911625302420846/5885893556"
     private const val LEVELS_PER_AD = 3
 
     private var banner: AdView? = null
