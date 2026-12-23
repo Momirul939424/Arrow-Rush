@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "512889287488",
+    "project_id": "arrow-rush-6b1f0",
+    "storage_bucket": "arrow-rush-6b1f0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:512889287488:android:30b0a4f3d8ca14471540a5",
+        "android_client_info": {
+          "package_name": "com.arrowrush.game"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "512889287488-snv5aj4i8pnlaqh61n48m99n4elfflg5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.arrowrush.game",
+            "certificate_hash": "374cdff2db431b0b501ad7aab8c69cb541d7783d"
+          }
+        },
+        {
+          "client_id": "512889287488-s58tk7239clt8vi9sfltsi7jcfr1e9ho.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCIsQI6IbBDTHTdOLQBn0Fsaihz2autPdY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "512889287488-s58tk7239clt8vi9sfltsi7jcfr1e9ho.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
