@@ -63,7 +63,7 @@ class SettingsScreen(
         nm.typeface = Typeface.DEFAULT_BOLD
         nm.setTextColor(UiColors.BROWN)
         val ct = TextView(context)
-        ct.text = Settings.country
+        ct.text = Settings.country + CloudSync.gameIdSuffix()
         ct.textSize = 13f
         ct.setTextColor(UiColors.MUTED)
         names.addView(nm, LinearLayout.LayoutParams(UiKit.WRAP, UiKit.WRAP))
@@ -98,8 +98,6 @@ class SettingsScreen(
         val actions = UiKit.section(context)
         actions.addView(UiKit.chevronRow(context, CloudSync.label()) { CloudSync.toggle(context as Activity) })
         actions.addView(UiKit.divider(context))
-        actions.addView(UiKit.chevronRow(context, "Save Your Progress") { backupDialog() })
-        actions.addView(UiKit.divider(context))
         actions.addView(UiKit.chevronRow(context, "Rate Us") { rateUs() })
         actions.addView(UiKit.divider(context))
         actions.addView(UiKit.chevronRow(context, "Feedback") { sendFeedback() })
@@ -119,14 +117,6 @@ class SettingsScreen(
         parent.addView(section, lp)
     }
 
-    private fun backupDialog() {
-        AlertDialog.Builder(context)
-            .setTitle("Save Your Progress")
-            .setItems(arrayOf("Export a backup file", "Restore from a backup file")) { _, which ->
-                if (which == 0) onExport() else onImport()
-            }
-            .show()
-    }
 
     private fun toast(msg: String) {
         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
