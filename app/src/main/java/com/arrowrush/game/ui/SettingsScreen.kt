@@ -1,5 +1,6 @@
 package com.arrowrush.game.ui
 
+import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -12,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.arrowrush.game.data.CloudSync
 import com.arrowrush.game.data.Settings
 import com.arrowrush.game.util.SoundManager
 
@@ -94,6 +96,8 @@ class SettingsScreen(
 
         // ---- backup, rate, feedback
         val actions = UiKit.section(context)
+        actions.addView(UiKit.chevronRow(context, CloudSync.label()) { CloudSync.toggle(context as Activity) })
+        actions.addView(UiKit.divider(context))
         actions.addView(UiKit.chevronRow(context, "Save Your Progress") { backupDialog() })
         actions.addView(UiKit.divider(context))
         actions.addView(UiKit.chevronRow(context, "Rate Us") { rateUs() })

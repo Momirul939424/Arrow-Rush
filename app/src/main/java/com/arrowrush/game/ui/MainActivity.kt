@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.Toast
+import com.arrowrush.game.data.CloudSync
 import com.arrowrush.game.data.GameData
 import com.arrowrush.game.data.GameDataJson
 import com.arrowrush.game.data.SessionState
@@ -43,6 +44,11 @@ class MainActivity : Activity(), GameScreen.Host, HomeScreen.Host {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Storage.load(applicationContext)
+        CloudSync.canApply = { screenName != "game" }
+        CloudSync.onChanged = {
+            if (screenName == "home") showHome() else if (screenName == "settings") showSettings()
+        }
+        CloudSync.sync(this)
         SoundManager.init(applicationContext)
         root = FrameLayout(this)
         root.setBackgroundColor(UiColors.CREAM)
@@ -60,6 +66,7 @@ class MainActivity : Activity(), GameScreen.Host, HomeScreen.Host {
     override fun onPause() {
         SoundManager.onBackground()
         Storage.save(applicationContext)
+        CloudSync.push()
         super.onPause()
     }
 
@@ -96,6 +103,7 @@ class MainActivity : Activity(), GameScreen.Host, HomeScreen.Host {
         val home = HomeScreen(this)
         home.host = this
         show(home, "home")
+        CloudSync.push()
     }
 
     private fun newGameScreen(): GameScreen {
@@ -152,6 +160,7 @@ class MainActivity : Activity(), GameScreen.Host, HomeScreen.Host {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        CloudSync.onChanged = null
         Storage.save(applicationContext)
         SoundManager.release()
         super.onDestroy()
